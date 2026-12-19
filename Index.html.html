@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Downloader</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        .container {
+            background: #ffffff;
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+        }
+        h2 {
+            margin: 0 0 8px;
+            color: #1e293b;
+        }
+        p {
+            font-size: 13px;
+            color: #64748b;
+            margin: 0 0 20px;
+        }
+        input[type="url"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+            margin-bottom: 14px;
+        }
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        .btn-primary {
+            background: #2563eb;
+            color: #fff;
+        }
+        .btn-secondary {
+            background: #0f766e;
+            color: #fff;
+        }
+        #status {
+            margin-top: 14px;
+            font-size: 13px;
+            color: #334155;
+        }
+        video {
+            width: 100%;
+            margin-top: 16px;
+            border-radius: 8px;
+            display: none;
+            background: #000;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Video Downloader</h2>
+        <p>Masukkan link video langsung (.mp4/.webm) atau link dari YouTube, TikTok, Instagram, dan Facebook.</p>
+
+        <input type="url" id="videoUrl" placeholder="Tempel link video di sini (https://...)" required>
+
+        <div class="btn-group">
+            <button class="btn-primary" onclick="downloadDirect()">Download Langsung (File .mp4 / .webm)</button>
+            <button class="btn-secondary" onclick="openExternal()">Salin & Buka untuk YouTube / TikTok / IG</button>
+        </div>
+
+        <div id="status"></div>
+        <video id="preview" controls></video>
+    </div>
+
+    <script>
+        function getValidUrl() {
+            const url = document.getElementById('videoUrl').value.trim();
+            const status = document.getElementById('status');
+            if (!url || (!url.startsWith('http://') && !url.startsWith('https://'))) {
+                status.style.color = '#dc2626';
+                status.textContent = 'Masukkan link yang valid (diawali http:// atau https://).';
+                return null;
+            }
+            return url;
+        }
+
+        async function downloadDirect() {
+            const url = getValidUrl();
+            if (!url) return;
+
+            const status = document.getElementById('status');
+            const preview = document.getElementById('preview');
+
+            status.style.color = '#334155';
+            status.textContent = 'Memproses unduhan...';
+
+            // Tampilkan pratinjau jika browser mendukung
+            preview.src = url;
+            preview.style.display = 'block';
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Tidak dapat mengambil file.');
+                const blob = await response.blob();
+                const blobUrl = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = 'video_download.mp4';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(blobUrl);
+
+                status.style.color = '#16a34a';
+                status.textContent = 'Berhasil! Video sedang diunduh.';
+            } catch (err) {
+                // Jika terblokir CORS, buka link di tab baru agar bisa klik kanan -> Save Video As
+                status.style.color = '#d97706';
+                status.textContent = 'Browser memblokir unduhan otomatis (CORS). Video ditampilkan di bawah—klik titik tiga lalu pilih Download, atau klik kanan -> Simpan Video.';
+            }
+        }
+
+        function openExternal() {
+            const url = getValidUrl();
+            if (!url) return;
+
+            const status = document.getElementById('status');
+            navigator.clipboard.writeText(url).then(() => {
+                status.style.color = '#16a34a';
+                status.textContent = 'Link berhasil disalin! Silakan tempel (Paste) di halaman yang baru dibuka.';
+            }).catch(() => {
+                status.style.color = '#334155';
+                status.textContent = 'Membuka halaman pengunduh... silakan tempel link Anda.';
+            });
+
+            window.open('https://cobalt.tools/', '_blank');
+        }
+    </script>
+</body>
+</html>
